@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ page_title }} | Contact Manager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>
+        (function() {
+            const saved = localStorage.getItem('cm_theme') || 'light';
+            document.documentElement.setAttribute('data-theme', saved);
+        })();
+    </script>
+</head>
+<body>
+    <div class="app-layout" id="appLayout">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <a href="{{ url_for('dashboard') }}" class="brand-link">
+                    <div class="brand-icon">
+                        <i class="fa-solid fa-address-book"></i>
+                    </div>
+                    <span class="brand-text">Contact<span>Flow</span></span>
+                </a>
+                <button class="sidebar-collapse-btn" id="sidebarCollapseBtn" title="Toggle sidebar" aria-label="Toggle sidebar">
+                    <i class="fa-solid fa-bars-staggered"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Main</div>
+                <a href="{{ url_for('dashboard') }}" class="nav-item {% if active_nav == 'dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('contacts_list') }}" class="nav-item {% if active_nav == 'contacts' %}active{% endif %}">
+                    <i class="fa-solid fa-users"></i>
+                    <span>All Contacts</span>
+                    <span class="nav-badge" data-stat="total">{{ global_stats.total }}</span>
+                </a>
+                <a href="{{ url_for('favourites_page') }}" class="nav-item {% if active_nav == 'favourites' %}active{% endif %}">
+                    <i class="fa-solid fa-heart"></i>
+                    <span>Favourites</span>
+                    <span class="nav-badge fav-badge" data-stat="favourites">{{ global_stats.favourites }}</span>
+                </a>
+
+                <div class="nav-section-label">Categories</div>
+                <a href="{{ url_for('category_page', category='Family') }}" class="nav-item {% if active_nav == 'family' %}active{% endif %}">
+                    <i class="fa-solid fa-house-heart cat-dot-family"></i>
+                    <span>Family</span>
+                    <span class="nav-badge" data-stat="family">{{ global_stats.family }}</span>
+                </a>
+                <a href="{{ url_for('category_page', category='Friends') }}" class="nav-item {% if active_nav == 'friends' %}active{% endif %}">
+                    <i class="fa-solid fa-user-group cat-dot-friends"></i>
+                    <span>Friends</span>
+                    <span class="nav-badge" data-stat="friends">{{ global_stats.friends }}</span>
+                </a>
+                <a href="{{ url_for('category_page', category='College') }}" class="nav-item {% if active_nav == 'college' %}active{% endif %}">
+                    <i class="fa-solid fa-graduation-cap cat-dot-college"></i>
+                    <span>College</span>
+                    <span class="nav-badge" data-stat="college">{{ global_stats.college }}</span>
+                </a>
+                <a href="{{ url_for('category_page', category='Work') }}" class="nav-item {% if active_nav == 'work' %}active{% endif %}">
+                    <i class="fa-solid fa-briefcase cat-dot-work"></i>
+                    <span>Work</span>
+                    <span class="nav-badge" data-stat="work">{{ global_stats.work }}</span>
+                </a>
+                <a href="{{ url_for('category_page', category='Other') }}" class="nav-item {% if active_nav == 'other' %}active{% endif %}">
+                    <i class="fa-solid fa-tag cat-dot-other"></i>
+                    <span>Other</span>
+                    <span class="nav-badge" data-stat="other">{{ global_stats.other }}</span>
+                </a>
+
+                <div class="nav-section-label">System</div>
+                <a href="{{ url_for('settings_page') }}" class="nav-item {% if active_nav == 'settings' %}active{% endif %}">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-mini-card">
+                    <div class="mini-card-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="mini-card-text">
+                        <strong>Local SQLite</strong>
+                        <span>Data stored securely</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="main-wrapper">
+            <!-- Top Navigation Header -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <h1 class="page-title">{{ page_title }}</h1>
+                </div>
+
+                <div class="topbar-search">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="globalSearchInput" placeholder="Search name, phone, email, company..." value="{{ search or '' }}" autocomplete="off">
+                    <div class="search-dropdown" id="searchDropdown"></div>
+                </div>
+
+                <div class="topbar-actions">
+                    <button class="icon-btn theme-toggle-btn" id="themeToggleBtn" title="Toggle Dark/Light Mode" aria-label="Toggle theme">
+                        <i class="fa-solid fa-moon" id="themeIcon"></i>
+                    </button>
+                    <a href="{{ url_for('settings_page') }}" class="icon-btn" title="Import / Export" aria-label="Import and export settings">
+                        <i class="fa-solid fa-bell"></i>
+                        <span class="notif-dot"></span>
+                    </a>
+                    <button class="btn btn-primary" id="openAddModalBtn" type="button">
+                        <i class="fa-solid fa-plus"></i>
+                        <span class="btn-label">Add Contact</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Flash Messages Container -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-container">
+                        {% for cat, msg in messages %}
+                            <div class="flash-toast flash-{{ cat }}">
+                                <i class="fa-solid {% if cat == 'success' %}fa-circle-check{% elif cat == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-exclamation{% endif %}"></i>
+                                <span>{{ msg }}</span>
+                                <button type="button" class="flash-close" onclick="this.parentElement.remove()">&times;</button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <!-- Page Content -->
+            <main class="page-content">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Add / Edit Contact Modal -->
+    <div class="modal-backdrop" id="contactModal" aria-hidden="true">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle">
+            <div class="modal-header">
+                <h2 id="contactModalTitle"><i class="fa-solid fa-user-plus"></i> Add New Contact</h2>
+                <button type="button" class="modal-close" data-close-modal="contactModal" aria-label="Close">&times;</button>
+            </div>
+            <form id="contactForm" method="POST" action="{{ url_for('add_contact') }}" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" id="contactIdField" value="">
+                <div class="modal-body">
+                    <div id="formErrorBox" class="form-error-box" style="display:none;"></div>
+
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="fullName">Full Name <span class="req">*</span></label>
+                            <input type="text" id="fullName" name="full_name" required placeholder="e.g., Aarav Sharma" maxlength="100">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="phone">Phone Number <span class="req">*</span></label>
+                            <input type="tel" id="phone" name="phone" required placeholder="e.g., 9876543210 or +919876543210">
+                            <small class="field-hint">10-digit Indian mobile or international (+country code)</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">Email Address</label>
+                            <input type="email" id="email" name="email" placeholder="e.g., aarav@example.com">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="category">Category</label>
+                            <select id="category" name="category">
+                                {% for cat in categories %}
+                                    <option value="{{ cat }}">{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="company">Company / Institution</label>
+                            <input type="text" id="company" name="company" placeholder="e.g., Acme Corp">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="jobTitle">Job Title / Role</label>
+                            <input type="text" id="jobTitle" name="job_title" placeholder="e.g., Software Engineer">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="avatar">Profile Image</label>
+                            <input type="file" id="avatar" name="avatar" accept="image/png,image/jpeg,image/gif,image/webp">
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="address">Address</label>
+                            <input type="text" id="address" name="address" placeholder="Street, City, State, PIN">
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="notes">Notes</label>
+                            <textarea id="notes" name="notes" rows="3" placeholder="Any extra details about this contact..."></textarea>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="isFavourite" name="is_favourite" value="1">
+                                <span><i class="fa-solid fa-heart text-pink"></i> Mark as Favourite</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-close-modal="contactModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="contactSubmitBtn">
+                        <i class="fa-solid fa-check"></i> Save Contact
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-backdrop" id="deleteModal" aria-hidden="true">
+        <div class="modal-dialog modal-sm" role="dialog" aria-modal="true">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-trash-can text-danger"></i> Delete Contact</h2>
+                <button type="button" class="modal-close" data-close-modal="deleteModal" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="deleteContactName">this contact</strong>? This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="deleteModal">Cancel</button>
+                <form id="deleteForm" method="POST" action="">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fa-solid fa-trash"></i> Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
+

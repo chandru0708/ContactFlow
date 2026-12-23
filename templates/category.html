@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="category-hero cat-hero-{{ category|lower }}">
+    <div class="category-hero-info">
+        <h2>{{ category }} Contacts</h2>
+        <p>{{ contacts|length }} contact{% if contacts|length != 1 %}s{% endif %} saved in the {{ category }} group.</p>
+    </div>
+    <button type="button" class="btn btn-light" onclick="openAddContactModal('{{ category }}')">
+        <i class="fa-solid fa-plus"></i> Add to {{ category }}
+    </button>
+</div>
+
+{% if contacts %}
+    <div class="contacts-grid">
+        {% for c in contacts %}
+            <article class="contact-card" data-contact-id="{{ c.id }}">
+                <div class="card-top">
+                    <a href="{{ url_for('contact_details', contact_id=c.id) }}">
+                        {% if c.avatar %}
+                            <img src="{{ url_for('uploaded_file', filename=c.avatar) }}" alt="{{ c.full_name }}" class="avatar-lg avatar-img">
+                        {% else %}
+                            <div class="avatar-lg cat-bg-{{ c.category|lower }}">{{ get_initials(c.full_name) }}</div>
+                        {% endif %}
+                    </a>
+                    <button type="button" class="fav-btn {% if c.is_favourite %}active{% endif %}" data-fav-id="{{ c.id }}" title="Toggle Favourite">
+                        <i class="fa-{% if c.is_favourite %}solid{% else %}regular{% endif %} fa-heart"></i>
+                    </button>
+                </div>
+                <div class="card-body">
+                    <a href="{{ url_for('contact_details', contact_id=c.id) }}" class="contact-name">{{ c.full_name }}</a>
+                    {% if c.job_title or c.company %}
+                        <p class="contact-role">{{ c.job_title }}{% if c.job_title and c.company %} at {% endif %}{{ c.company }}</p>
+                    {% endif %}
+                    <div class="contact-meta-list">
+                        <a href="tel:{{ c.phone }}" class="meta-link"><i class="fa-solid fa-phone"></i> {{ c.phone }}</a>
+                        {% if c.email %}
+                            <a href="mailto:{{ c.email }}" class="meta-link"><i class="fa-solid fa-envelope"></i> {{ c.email }}</a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span class="badge badge-{{ c.category|lower }}">{{ c.category }}</span>
+                    <div class="card-actions">
+                        <a href="{{ url_for('contact_details', contact_id=c.id) }}" class="action-icon" title="View"><i class="fa-solid fa-eye"></i></a>
+                        <button type="button" class="action-icon" title="Edit" onclick='openEditContactModal({{ c|tojson }})'><i class="fa-solid fa-pen"></i></button>
+                        <button type="button" class="action-icon action-delete" title="Delete" onclick="openDeleteModal({{ c.id }}, '{{ c.full_name|e }}')"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <i class="fa-solid fa-folder-open"></i>
+        <h3>No {{ category }} contacts yet</h3>
+        <p>Start organizing your {{ category|lower }} circle by adding a contact.</p>
+        <button type="button" class="btn btn-primary" onclick="openAddContactModal('{{ category }}')">
+            <i class="fa-solid fa-plus"></i> Add {{ category }} Contact
+        </button>
+    </div>
+{% endif %}
+{% endblock %}
+

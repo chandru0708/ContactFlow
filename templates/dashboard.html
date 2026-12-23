@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- Welcome Hero Banner -->
+<section class="welcome-banner">
+    <div class="welcome-text">
+        <span class="welcome-pill"><i class="fa-solid fa-sparkles"></i> Contact Workspace</span>
+        <h2>Welcome back! Organize your network effortlessly.</h2>
+        <p>Manage personal and professional contacts, track favourites, and import or export your directory in seconds.</p>
+        <div class="welcome-actions">
+            <button class="btn btn-light" type="button" onclick="openAddContactModal()">
+                <i class="fa-solid fa-user-plus"></i> Add New Contact
+            </button>
+            <a href="{{ url_for('contacts_list') }}" class="btn btn-outline-light">
+                <i class="fa-solid fa-address-book"></i> Browse Directory
+            </a>
+        </div>
+    </div>
+    <div class="welcome-visual">
+        <div class="hero-stat-ring">
+            <span class="ring-value" data-stat="total">{{ stats.total }}</span>
+            <span class="ring-label">Contacts</span>
+        </div>
+    </div>
+</section>
+
+<!-- Statistics Grid -->
+<section class="stats-grid">
+    <a href="{{ url_for('contacts_list') }}" class="stat-card stat-total">
+        <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+        <div class="stat-info">
+            <span class="stat-value" data-stat="total">{{ stats.total }}</span>
+            <span class="stat-label">Total Contacts</span>
+        </div>
+    </a>
+    <a href="{{ url_for('favourites_page') }}" class="stat-card stat-fav">
+        <div class="stat-icon"><i class="fa-solid fa-heart"></i></div>
+        <div class="stat-info">
+            <span class="stat-value" data-stat="favourites">{{ stats.favourites }}</span>
+            <span class="stat-label">Favourites</span>
+        </div>
+    </a>
+    <a href="{{ url_for('category_page', category='Family') }}" class="stat-card stat-family">
+        <div class="stat-icon"><i class="fa-solid fa-house-heart"></i></div>
+        <div class="stat-info">
+            <span class="stat-value" data-stat="family">{{ stats.family }}</span>
+            <span class="stat-label">Family</span>
+        </div>
+    </a>
+    <a href="{{ url_for('category_page', category='Friends') }}" class="stat-card stat-friends">
+        <div class="stat-icon"><i class="fa-solid fa-user-group"></i></div>
+        <div class="stat-info">
+            <span class="stat-value" data-stat="friends">{{ stats.friends }}</span>
+            <span class="stat-label">Friends</span>
+        </div>
+    </a>
+    <a href="{{ url_for('category_page', category='College') }}" class="stat-card stat-college">
+        <div class="stat-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+        <div class="stat-info">
+            <span class="stat-value" data-stat="college">{{ stats.college }}</span>
+            <span class="stat-label">College</span>
+        </div>
+    </a>
+    <a href="{{ url_for('category_page', category='Work') }}" class="stat-card stat-work">
+        <div class="stat-icon"><i class="fa-solid fa-briefcase"></i></div>
+        <div class="stat-info">
+            <span class="stat-value" data-stat="work">{{ stats.work }}</span>
+            <span class="stat-label">Work</span>
+        </div>
+    </a>
+</section>
+
+<!-- Dashboard Two-Column Grid -->
+<section class="dashboard-grid">
+    <!-- Recently Added Contacts -->
+    <div class="panel-card">
+        <div class="panel-header">
+            <h3><i class="fa-solid fa-clock-rotate-left"></i> Recently Added</h3>
+            <a href="{{ url_for('contacts_list', sort='recent') }}" class="link-btn">View All <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+        {% if recent_contacts %}
+            <div class="compact-list">
+                {% for c in recent_contacts %}
+                    <a href="{{ url_for('contact_details', contact_id=c.id) }}" class="compact-item">
+                        {% if c.avatar %}
+                            <img src="{{ url_for('uploaded_file', filename=c.avatar) }}" alt="{{ c.full_name }}" class="avatar-sm avatar-img">
+                        {% else %}
+                            <div class="avatar-sm cat-bg-{{ c.category|lower }}">{{ get_initials(c.full_name) }}</div>
+                        {% endif %}
+                        <div class="compact-meta">
+                            <strong>{{ c.full_name }}</strong>
+                            <span>{{ c.phone }} {% if c.company %}&middot; {{ c.company }}{% endif %}</span>
+                        </div>
+                        <span class="badge badge-{{ c.category|lower }}">{{ c.category }}</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state compact-empty">
+                <i class="fa-regular fa-address-book"></i>
+                <h4>No contacts yet</h4>
+                <p>Add your first contact to get started.</p>
+                <button class="btn btn-primary btn-sm" type="button" onclick="openAddContactModal()">
+                    <i class="fa-solid fa-plus"></i> Add Contact
+                </button>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Favourite Contacts -->
+    <div class="panel-card">
+        <div class="panel-header">
+            <h3><i class="fa-solid fa-heart text-pink"></i> Favourite Contacts</h3>
+            <a href="{{ url_for('favourites_page') }}" class="link-btn">View All <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+        {% if favourite_contacts %}
+            <div class="compact-list">
+                {% for c in favourite_contacts %}
+                    <a href="{{ url_for('contact_details', contact_id=c.id) }}" class="compact-item">
+                        {% if c.avatar %}
+                            <img src="{{ url_for('uploaded_file', filename=c.avatar) }}" alt="{{ c.full_name }}" class="avatar-sm avatar-img">
+                        {% else %}
+                            <div class="avatar-sm cat-bg-{{ c.category|lower }}">{{ get_initials(c.full_name) }}</div>
+                        {% endif %}
+                        <div class="compact-meta">
+                            <strong>{{ c.full_name }}</strong>
+                            <span>{{ c.email or c.phone }}</span>
+                        </div>
+                        <span class="fav-indicator"><i class="fa-solid fa-heart"></i></span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state compact-empty">
+                <i class="fa-regular fa-heart"></i>
+                <h4>No favourites yet</h4>
+                <p>Tap the heart icon on any contact to pin them here.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Category Overview Bar -->
+<section class="panel-card">
+    <div class="panel-header">
+        <h3><i class="fa-solid fa-layer-group"></i> Category Overview</h3>
+        <a href="{{ url_for('export_contacts') }}" class="btn btn-secondary btn-sm">
+            <i class="fa-solid fa-file-csv"></i> Export CSV
+        </a>
+    </div>
+    <div class="category-bars">
+        {% for cat in categories %}
+            {% set count = stats.categories.get(cat, 0) %}
+            {% set pct = (count / stats.total * 100)|round(1) if stats.total > 0 else 0 %}
+            <a href="{{ url_for('category_page', category=cat) }}" class="cat-bar-item">
+                <div class="cat-bar-top">
+                    <span class="cat-bar-name"><span class="dot cat-bg-{{ cat|lower }}"></span>{{ cat }}</span>
+                    <span class="cat-bar-count">{{ count }} ({{ pct }}%)</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill cat-bg-{{ cat|lower }}" style="width: {{ pct }}%;"></div>
+                </div>
+            </a>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
+

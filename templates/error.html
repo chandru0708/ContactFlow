@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="empty-state error-page">
+    <div class="error-code">{{ code }}</div>
+    <h2>{{ title }}</h2>
+    <p>{{ message }}</p>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+        <i class="fa-solid fa-house"></i> Back to Dashboard
+    </a>
+</div>
+{% endblock %}
+

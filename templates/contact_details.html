@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="back-row">
+    <a href="{{ url_for('contacts_list') }}" class="link-btn"><i class="fa-solid fa-arrow-left"></i> Back to All Contacts</a>
+</div>
+
+<div class="profile-card">
+    <div class="profile-header">
+        <div class="profile-identity">
+            {% if contact.avatar %}
+                <img src="{{ url_for('uploaded_file', filename=contact.avatar) }}" alt="{{ contact.full_name }}" class="avatar-xl avatar-img">
+            {% else %}
+                <div class="avatar-xl cat-bg-{{ contact.category|lower }}">{{ get_initials(contact.full_name) }}</div>
+            {% endif %}
+            <div>
+                <div class="profile-title-row">
+                    <h2>{{ contact.full_name }}</h2>
+                    <span class="badge badge-{{ contact.category|lower }}">{{ contact.category }}</span>
+                </div>
+                {% if contact.job_title or contact.company %}
+                    <p class="profile-subtitle">{{ contact.job_title }}{% if contact.job_title and contact.company %} at {% endif %}{{ contact.company }}</p>
+                {% endif %}
+                <p class="profile-timestamp">Added {{ contact.created_at }} &middot; Updated {{ contact.updated_at }}</p>
+            </div>
+        </div>
+
+        <div class="profile-actions">
+            <a href="tel:{{ contact.phone }}" class="btn btn-success"><i class="fa-solid fa-phone"></i> Call</a>
+            {% if contact.email %}
+                <a href="mailto:{{ contact.email }}" class="btn btn-info"><i class="fa-solid fa-envelope"></i> Email</a>
+            {% endif %}
+            <button type="button" class="btn btn-secondary fav-btn-detail {% if contact.is_favourite %}active{% endif %}" data-fav-id="{{ contact.id }}">
+                <i class="fa-{% if contact.is_favourite %}solid{% else %}regular{% endif %} fa-heart"></i>
+                <span>{% if contact.is_favourite %}Favourited{% else %}Favourite{% endif %}</span>
+            </button>
+            <button type="button" class="btn btn-primary" onclick='openEditContactModal({{ contact|tojson }})'>
+                <i class="fa-solid fa-pen"></i> Edit
+            </button>
+            <button type="button" class="btn btn-danger" onclick="openDeleteModal({{ contact.id }}, '{{ contact.full_name|e }}')">
+                <i class="fa-solid fa-trash"></i> Delete
+            </button>
+        </div>
+    </div>
+
+    <div class="profile-details-grid">
+        <div class="detail-item">
+            <span class="detail-label"><i class="fa-solid fa-phone"></i> Phone Number</span>
+            <a href="tel:{{ contact.phone }}" class="detail-value">{{ contact.phone }}</a>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label"><i class="fa-solid fa-envelope"></i> Email Address</span>
+            {% if contact.email %}
+                <a href="mailto:{{ contact.email }}" class="detail-value">{{ contact.email }}</a>
+            {% else %}
+                <span class="detail-value muted">Not provided</span>
+            {% endif %}
+        </div>
+        <div class="detail-item">
+            <span class="detail-label"><i class="fa-solid fa-building"></i> Company / Institution</span>
+            <span class="detail-value">{{ contact.company or 'Not provided' }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label"><i class="fa-solid fa-briefcase"></i> Job Title</span>
+            <span class="detail-value">{{ contact.job_title or 'Not provided' }}</span>
+        </div>
+        <div class="detail-item full-width">
+            <span class="detail-label"><i class="fa-solid fa-location-dot"></i> Address</span>
+            <span class="detail-value">{{ contact.address or 'Not provided' }}</span>
+        </div>
+        <div class="detail-item full-width">
+            <span class="detail-label"><i class="fa-solid fa-note-sticky"></i> Notes</span>
+            <p class="detail-value notes-box">{{ contact.notes or 'No notes added for this contact.' }}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

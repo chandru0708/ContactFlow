@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="settings-grid">
+    <!-- Appearance Card -->
+    <div class="panel-card">
+        <div class="panel-header">
+            <h3><i class="fa-solid fa-palette"></i> Appearance</h3>
+        </div>
+        <p class="panel-desc">Switch between light and dark theme. Your preference is saved automatically in your browser.</p>
+        <div class="theme-options">
+            <button type="button" class="theme-card" data-set-theme="light">
+                <i class="fa-solid fa-sun"></i>
+                <span>Light Mode</span>
+            </button>
+            <button type="button" class="theme-card" data-set-theme="dark">
+                <i class="fa-solid fa-moon"></i>
+                <span>Dark Mode</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Export Contacts -->
+    <div class="panel-card">
+        <div class="panel-header">
+            <h3><i class="fa-solid fa-file-export"></i> Export Contacts</h3>
+        </div>
+        <p class="panel-desc">Download all <strong>{{ stats.total }}</strong> saved contacts as a clean UTF-8 CSV file for backup or spreadsheet use.</p>
+        <a href="{{ url_for('export_contacts') }}" class="btn btn-primary">
+            <i class="fa-solid fa-download"></i> Download CSV Export
+        </a>
+    </div>
+
+    <!-- Import Contacts -->
+    <div class="panel-card full-width">
+        <div class="panel-header">
+            <h3><i class="fa-solid fa-file-import"></i> Import Contacts from CSV</h3>
+        </div>
+        <p class="panel-desc">Upload a CSV file with columns: <code>full_name, phone, email, category, company, job_title, address, notes, is_favourite</code>. Duplicate phone numbers or emails and invalid rows are safely skipped.</p>
+        <form method="POST" action="{{ url_for('import_contacts') }}" enctype="multipart/form-data" class="import-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="file" name="file" accept=".csv" required class="file-input">
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-upload"></i> Import CSV
+            </button>
+        </form>
+    </div>
+
+    <!-- About & Stats -->
+    <div class="panel-card full-width">
+        <div class="panel-header">
+            <h3><i class="fa-solid fa-circle-info"></i> Application Info</h3>
+        </div>
+        <div class="info-chips">
+            <div class="info-chip"><strong>Backend</strong><span>Python Flask 3</span></div>
+            <div class="info-chip"><strong>Database</strong><span>SQLite 3</span></div>
+            <div class="info-chip"><strong>Total Contacts</strong><span>{{ stats.total }}</span></div>
+            <div class="info-chip"><strong>Favourites</strong><span>{{ stats.favourites }}</span></div>
+            <div class="info-chip"><strong>Security</strong><span>CSRF + Parameterized SQL</span></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

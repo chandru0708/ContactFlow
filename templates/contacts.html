@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="toolbar">
+    <div class="toolbar-left">
+        <span class="result-count" id="resultCount">{{ contacts|length }} contact{% if contacts|length != 1 %}s{% endif %}</span>
+    </div>
+    <div class="toolbar-right">
+        <form method="GET" class="inline-search-form" id="filterForm">
+            <div class="input-with-icon">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="liveFilterInput" name="search" value="{{ search }}" placeholder="Filter contacts...">
+            </div>
+            <select name="sort" id="sortSelect" class="select-control" onchange="this.form.submit()">
+                <option value="recent" {% if sort == 'recent' %}selected{% endif %}>Recently Added</option>
+                <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest Added</option>
+                <option value="az" {% if sort == 'az' %}selected{% endif %}>Name A–Z</option>
+                <option value="za" {% if sort == 'za' %}selected{% endif %}>Name Z–A</option>
+            </select>
+        </form>
+        <div class="view-toggle">
+            <button type="button" class="toggle-btn active" id="cardViewBtn" title="Card View"><i class="fa-solid fa-grip"></i></button>
+            <button type="button" class="toggle-btn" id="tableViewBtn" title="Table View"><i class="fa-solid fa-list"></i></button>
+        </div>
+        <a href="{{ url_for('export_contacts') }}" class="btn btn-secondary btn-sm" title="Export CSV">
+            <i class="fa-solid fa-download"></i> <span class="hide-sm">Export</span>
+        </a>
+    </div>
+</div>
+
+{% if contacts %}
+    <!-- Card Grid View -->
+    <div class="contacts-grid" id="contactsCardView">
+        {% for c in contacts %}
+            <article class="contact-card" data-contact-id="{{ c.id }}" data-search="{{ (c.full_name ~ ' ' ~ c.phone ~ ' ' ~ c.email ~ ' ' ~ c.company ~ ' ' ~ c.category)|lower }}">
+                <div class="card-top">
+                    <a href="{{ url_for('contact_details', contact_id=c.id) }}" class="card-avatar-link">
+                        {% if c.avatar %}
+                            <img src="{{ url_for('uploaded_file', filename=c.avatar) }}" alt="{{ c.full_name }}" class="avatar-lg avatar-img">
+                        {% else %}
+                            <div class="avatar-lg cat-bg-{{ c.category|lower }}">{{ get_initials(c.full_name) }}</div>
+                        {% endif %}
+                    </a>
+                    <button type="button" class="fav-btn {% if c.is_favourite %}active{% endif %}" data-fav-id="{{ c.id }}" title="Toggle Favourite" aria-label="Toggle favourite">
+                        <i class="fa-{% if c.is_favourite %}solid{% else %}regular{% endif %} fa-heart"></i>
+                    </button>
+                </div>
+
+                <div class="card-body">
+                    <a href="{{ url_for('contact_details', contact_id=c.id) }}" class="contact-name">{{ c.full_name }}</a>
+                    {% if c.job_title or c.company %}
+                        <p class="contact-role">{{ c.job_title }}{% if c.job_title and c.company %} at {% endif %}{{ c.company }}</p>
+                    {% endif %}
+                    <div class="contact-meta-list">
+                        <a href="tel:{{ c.phone }}" class="meta-link"><i class="fa-solid fa-phone"></i> {{ c.phone }}</a>
+                        {% if c.email %}
+                            <a href="mailto:{{ c.email }}" class="meta-link"><i class="fa-solid fa-envelope"></i> {{ c.email }}</a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="card-footer">
+                    <span class="badge badge-{{ c.category|lower }}">{{ c.category }}</span>
+                    <div class="card-actions">
+                        <a href="{{ url_for('contact_details', contact_id=c.id) }}" class="action-icon" title="View Details"><i class="fa-solid fa-eye"></i></a>
+                        <button type="button" class="action-icon" title="Edit"
+                            onclick='openEditContactModal({{ c|tojson }})'>
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button type="button" class="action-icon action-delete" title="Delete"
+                            onclick="openDeleteModal({{ c.id }}, '{{ c.full_name|e }}')">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+
+    <!-- Table View -->
+    <div class="table-wrapper" id="contactsTableView" style="display:none;">
+        <table class="contacts-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Category</th>
+                    <th>Company</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in contacts %}
+                    <tr data-contact-id="{{ c.id }}" data-search="{{ (c.full_name ~ ' ' ~ c.phone ~ ' ' ~ c.email ~ ' ' ~ c.company ~ ' ' ~ c.category)|lower }}">
+                        <td>
+                            <a href="{{ url_for('contact_details', contact_id=c.id) }}" class="table-name-cell">
+                                {% if c.avatar %}
+                                    <img src="{{ url_for('uploaded_file', filename=c.avatar) }}" alt="{{ c.full_name }}" class="avatar-xs avatar-img">
+                                {% else %}
+                                    <div class="avatar-xs cat-bg-{{ c.category|lower }}">{{ get_initials(c.full_name) }}</div>
+                                {% endif %}
+                                <strong>{{ c.full_name }}</strong>
+                            </a>
+                        </td>
+                        <td><a href="tel:{{ c.phone }}">{{ c.phone }}</a></td>
+                        <td>{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
+                        <td><span class="badge badge-{{ c.category|lower }}">{{ c.category }}</span></td>
+                        <td>{{ c.company or '—' }}</td>
+                        <td class="text-right">
+                            <button type="button" class="action-icon fav-inline {% if c.is_favourite %}active{% endif %}" data-fav-id="{{ c.id }}" title="Toggle Favourite">
+                                <i class="fa-{% if c.is_favourite %}solid{% else %}regular{% endif %} fa-heart"></i>
+                            </button>
+                            <button type="button" class="action-icon" title="Edit" onclick='openEditContactModal({{ c|tojson }})'><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" class="action-icon action-delete" title="Delete" onclick="openDeleteModal({{ c.id }}, '{{ c.full_name|e }}')"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="empty-state" id="noFilterMatches" style="display:none;">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <h3>No matching contacts</h3>
+        <p>Try a different name, phone number, email, or company.</p>
+    </div>
+{% else %}
+    <div class="empty-state">
+        <i class="fa-{% if fav_only %}regular fa-heart{% else %}solid fa-address-book{% endif %}"></i>
+        <h3>{% if fav_only %}No favourite contacts yet{% elif search %}No search results for "{{ search }}"{% else %}Your directory is empty{% endif %}</h3>
+        <p>{% if fav_only %}Mark contacts with a heart to quickly access them here.{% elif search %}Try clearing your search filter.{% else %}Add your first contact or import a CSV file from Settings.{% endif %}</p>
+        <div class="empty-actions">
+            {% if search %}
+                <a href="{{ url_for('contacts_list') }}" class="btn btn-secondary">Clear Search</a>
+            {% endif %}
+            <button type="button" class="btn btn-primary" onclick="openAddContactModal()">
+                <i class="fa-solid fa-plus"></i> Add Contact
+            </button>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
+
